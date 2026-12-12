@@ -5,7 +5,7 @@ import { requestAccess, getNetworkDetails, signTransaction } from "@stellar/frei
 import { Address, BASE_FEE, Contract, Networks, TransactionBuilder, nativeToScVal, rpc } from "@stellar/stellar-sdk";
 
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
-const contract = new Contract("CCEW4AJFY77XGHB474CGZOS26KBDKWBUHCV2XBN7HOOLRRFPN6LQP5UN");
+const contract = new Contract("CB5CBQXM6UZBN2RIAHVQJTIB2QBQOR5MPUZTUMRGWIHGMPXLNZ2TV2IA");
 
 export default function DonateButton({ goalId }: { goalId: number }) {
   const router = useRouter();

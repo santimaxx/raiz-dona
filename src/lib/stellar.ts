@@ -1,7 +1,7 @@
-﻿import { Account, BASE_FEE, Contract, Networks, TransactionBuilder, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { Account, BASE_FEE, Contract, Networks, TransactionBuilder, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
 
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
-const contract = new Contract("CCEW4AJFY77XGHB474CGZOS26KBDKWBUHCV2XBN7HOOLRRFPN6LQP5UN");
+const contract = new Contract("CB5CBQXM6UZBN2RIAHVQJTIB2QBQOR5MPUZTUMRGWIHGMPXLNZ2TV2IA");
 // Public address, used only to simulate reads
 const SOURCE = "GBY7XYV7QFL54GKX3YVVYXAEOIR4ZLWK2UYUEH5J5HNKSB537AUYDY3C";
 

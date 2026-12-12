@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { getGoal } from "@/lib/stellar";
 import DonateButton from "@/components/DonateButton";
 
-const CONTRACT_ID = "CCEW4AJFY77XGHB474CGZOS26KBDKWBUHCV2XBN7HOOLRRFPN6LQP5UN";
+const CONTRACT_ID = "CB5CBQXM6UZBN2RIAHVQJTIB2QBQOR5MPUZTUMRGWIHGMPXLNZ2TV2IA";
 const toXlm = (stroops: bigint) => Number(stroops) / 10_000_000;
 
 async function GoalCard({ params }: { params: Promise<{ id: string }> }) {

@@ -107,10 +107,16 @@ impl Contract {
             panic!("Goal no longer accepts deposits");
         }
 
-        goal.total_raised = goal
+        let new_total = goal
             .total_raised
             .checked_add(amount)
             .unwrap_or_else(|| panic!("Amount overflow"));
+
+        if new_total > goal.target_amount {
+            panic!("Deposit exceeds goal target");
+        }
+
+        goal.total_raised = new_total;
 
         let escrow_address = env.current_contract_address();
         let token_client = token::Client::new(&env, &goal.token);

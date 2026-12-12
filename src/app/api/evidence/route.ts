@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { rpc } from "@stellar/stellar-sdk";
 
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
-const CONTRACT_ID = "CCEW4AJFY77XGHB474CGZOS26KBDKWBUHCV2XBN7HOOLRRFPN6LQP5UN";
+const CONTRACT_ID = "CB5CBQXM6UZBN2RIAHVQJTIB2QBQOR5MPUZTUMRGWIHGMPXLNZ2TV2IA";
 
 export async function POST(req: Request) {
   try {

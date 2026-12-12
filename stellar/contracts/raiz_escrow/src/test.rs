@@ -123,3 +123,36 @@ fn test_wrong_verifier_cannot_approve_goal() {
 
     client.verify_goal(&goal_id, &unauthorized);
 }
+#[test]
+#[should_panic(expected = "Deposit exceeds goal target")]
+fn test_cannot_deposit_over_target() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let creator = Address::generate(&env);
+    let verifier = Address::generate(&env);
+    let beneficiary = Address::generate(&env);
+    let donor = Address::generate(&env);
+
+    let token_admin = Address::generate(&env);
+    let token_contract =
+        env.register_stellar_asset_contract_v2(token_admin);
+    let token_address = token_contract.address();
+
+    let token_admin_client =
+        token::StellarAssetClient::new(&env, &token_address);
+    token_admin_client.mint(&donor, &1_000);
+
+    let contract_id = env.register(Contract, ());
+    let client = ContractClient::new(&env, &contract_id);
+
+    let goal_id = client.create_goal(
+        &creator,
+        &verifier,
+        &beneficiary,
+        &token_address,
+        &100,
+    );
+
+    client.deposit(&goal_id, &donor, &101);
+}
