@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -43,131 +43,85 @@ export default function GoalActions({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ hash }),
     });
-
     const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(data.error || "Could not register blockchain evidence.");
-    }
+    if (!response.ok) throw new Error(data.error || "No fue posible registrar la evidencia.");
 
     setPendingEvidenceHash("");
     setPendingEvidenceAction(null);
     setMessage(
-      (action === "verify_goal"
-        ? "Verification confirmed and recorded."
-        : "Funds release confirmed and recorded.") +
-      " Transaction: " + hash
+      (action === "verify_goal" ? "Verificación confirmada y registrada." : "Liberación de fondos confirmada y registrada.") +
+      " Transacción: " + hash
     );
-
     router.refresh();
   }
 
   async function executeAction(action: Action) {
     setBusy(true);
-
     try {
-      // If the blockchain action already succeeded, retry only database registration.
       if (pendingEvidenceHash) {
-        setMessage("Retrying evidence registration. No new blockchain transaction will be sent.");
-        await registerEvidence(
-          pendingEvidenceHash,
-          pendingEvidenceAction ?? action
-        );
+        setMessage("Reintentando el registro de evidencia. No se enviará otra transacción.");
+        await registerEvidence(pendingEvidenceHash, pendingEvidenceAction ?? action);
         return;
       }
 
-      setMessage("Connecting to Freighter.");
-
+      setMessage("Conectando con Freighter…");
       const access = await requestAccess();
-      if (access.error || !access.address) {
-        throw new Error("Could not connect Freighter.");
-      }
+      if (access.error || !access.address) throw new Error("No fue posible conectar Freighter.");
 
       const network = await getNetworkDetails();
       if (network.networkPassphrase !== Networks.TESTNET) {
-        throw new Error("Switch Freighter to Stellar Testnet.");
+        throw new Error("Cambia la red de Freighter a Stellar Testnet.");
       }
 
-      const operation =
-        action === "verify_goal"
-          ? contract.call(
-              "verify_goal",
-              nativeToScVal(goalId, { type: "u64" }),
-              new Address(access.address).toScVal()
-            )
-          : contract.call(
-              "release",
-              nativeToScVal(goalId, { type: "u64" })
-            );
+      const operation = action === "verify_goal"
+        ? contract.call(
+            "verify_goal",
+            nativeToScVal(goalId, { type: "u64" }),
+            new Address(access.address).toScVal()
+          )
+        : contract.call("release", nativeToScVal(goalId, { type: "u64" }));
 
-      const tx = new TransactionBuilder(
-        await server.getAccount(access.address),
-        {
-          fee: BASE_FEE,
-          networkPassphrase: Networks.TESTNET,
-        }
-      )
+      const tx = new TransactionBuilder(await server.getAccount(access.address), {
+        fee: BASE_FEE,
+        networkPassphrase: Networks.TESTNET,
+      })
         .addOperation(operation)
         .setTimeout(60)
         .build();
 
       const prepared = await server.prepareTransaction(tx);
-
-      setMessage("Waiting for wallet signature.");
-
+      setMessage("Esperando la firma en Freighter…");
       const signed = await signTransaction(prepared.toXDR(), {
         networkPassphrase: Networks.TESTNET,
         address: access.address,
       });
+      if (signed.error) throw new Error("No se pudo firmar la transacción.");
 
-      if (signed.error) {
-        throw new Error("Transaction signing failed.");
-      }
-
-      setMessage("Submitting transaction.");
-
+      setMessage("Enviando transacción a Stellar…");
       const sent = await server.sendTransaction(
         TransactionBuilder.fromXDR(signed.signedTxXdr, Networks.TESTNET)
       );
+      if (sent.status !== "PENDING") throw new Error("Transacción rechazada: " + sent.status);
 
-      if (sent.status !== "PENDING") {
-        throw new Error("Transaction rejected: " + sent.status);
-      }
-
-      setMessage("Waiting for blockchain confirmation.");
-
-      const result = await server.pollTransaction(sent.hash, {
-        attempts: 30,
-      });
-
+      setMessage("Esperando confirmación de la red…");
+      const result = await server.pollTransaction(sent.hash, { attempts: 30 });
       if (result.status !== "SUCCESS") {
-        throw new Error(
-          "Transaction not confirmed. Check its status before retrying: " +
-          sent.hash
-        );
+        throw new Error("La confirmación sigue pendiente. Hash: " + sent.hash);
       }
 
-      // Save the confirmed hash before attempting the database request.
       setPendingEvidenceHash(sent.hash);
       setPendingEvidenceAction(action);
-
-      setMessage("Blockchain transaction confirmed. Recording evidence.");
-
+      setMessage("Transacción confirmada. Registrando evidencia…");
       try {
         await registerEvidence(sent.hash, action);
       } catch (error) {
         setMessage(
-          "Blockchain transaction succeeded, but evidence registration failed. " +
-          "Use Retry evidence registration; do not submit the action again. Hash: " +
-          sent.hash +
-          " Error: " +
-          (error instanceof Error ? error.message : "Unknown error")
+          "La acción se confirmó en la red, pero falló el registro de evidencia. Reintenta el registro; no repitas la acción. Hash: " +
+          sent.hash + " · " + (error instanceof Error ? error.message : "Error desconocido")
         );
       }
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Transaction failed."
-      );
+      setMessage(error instanceof Error ? error.message : "No fue posible completar la acción.");
     } finally {
       setBusy(false);
     }
@@ -176,46 +130,32 @@ export default function GoalActions({
   if (!canVerify && !canRelease && !pendingEvidenceHash) return null;
 
   return (
-    <div className="space-y-3 rounded-xl border p-4">
-      <h3 className="font-semibold">Goal administration</h3>
-
-      {pendingEvidenceHash ? (
-        <button
-          className="rounded border px-4 py-2"
-          onClick={() => executeAction(pendingEvidenceAction ?? "verify_goal")}
-          disabled={busy}
-        >
-          {busy ? "Processing..." : "Retry evidence registration"}
-        </button>
-      ) : (
-        <>
-          {canVerify && (
-            <button
-              className="rounded border px-4 py-2"
-              onClick={() => executeAction("verify_goal")}
-              disabled={busy}
-            >
-              Verify milestone
-            </button>
-          )}
-
-          {canRelease && (
-            <button
-              className="rounded border px-4 py-2"
-              onClick={() => executeAction("release")}
-              disabled={busy}
-            >
-              Release funds to foundation
-            </button>
-          )}
-        </>
-      )}
-
-      {message && (
-        <p className="break-words text-sm" aria-live="polite">
-          {message}
-        </p>
-      )}
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {pendingEvidenceHash ? (
+          <button
+            className="action-button secondary"
+            onClick={() => executeAction(pendingEvidenceAction ?? "verify_goal")}
+            disabled={busy}
+          >
+            {busy ? "Procesando…" : "Reintentar registro de evidencia"}
+          </button>
+        ) : (
+          <>
+            {canVerify && (
+              <button className="action-button secondary" onClick={() => executeAction("verify_goal")} disabled={busy}>
+                {busy ? "Procesando…" : "Verificar meta"}
+              </button>
+            )}
+            {canRelease && (
+              <button className="action-button" onClick={() => executeAction("release")} disabled={busy}>
+                {busy ? "Procesando…" : "Liberar fondos a la fundación"}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {message && <p className="action-message" aria-live="polite">{message}</p>}
     </div>
   );
 }
