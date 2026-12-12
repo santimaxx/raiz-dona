@@ -133,14 +133,14 @@ export default function DonateButton({ goalId }: { goalId: number }) {
 
       try {
         await registerEvidence(sent.hash);
-      } catch (error) {
+      } catch {
         setMessage(
           "Donation confirmed on Stellar, but evidence registration failed. " +
           "Use the button to retry without donating again. Hash: " +
           sent.hash
         );
       }
-    } catch (error) {
+    } catch {
       setMessage(error instanceof Error ? error.message : "Donation failed.");
     } finally {
       setBusy(false);

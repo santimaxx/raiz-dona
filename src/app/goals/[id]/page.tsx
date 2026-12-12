@@ -1,4 +1,5 @@
-﻿import { Suspense } from "react";
+import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { getGoal } from "@/lib/stellar";
 import DonateButton from "@/components/DonateButton";
@@ -16,7 +17,7 @@ console.log("GOAL PARAM TYPE:", typeof id);
 console.log("GOAL PARAM MATCH:", /^\d+$/.test(id));
 
 if (!/^\d+$/.test(id)) {
-  return <p>Meta no vÃ¡lida: {JSON.stringify(id)}</p>;
+  return <p>Meta no válida: {JSON.stringify(id)}</p>;
 }
   const goalId = Number(id);
 
@@ -25,7 +26,7 @@ if (!/^\d+$/.test(id)) {
     goal = await getGoal(goalId);
   } catch (error) {
     console.error(error);
-    return <p>No se pudo leer la meta #{goalId}. Puede que no exista todavÃ­a.</p>;
+    return <p>No se pudo leer la meta #{goalId}. Puede que no exista todavía.</p>;
   }
 
   const raised = toXlm(goal.total_raised);
@@ -35,11 +36,11 @@ if (!/^\d+$/.test(id)) {
   const canVerify = !goal.verified && !goal.released && raised >= target;
   const canRelease = goal.verified && !goal.released;
   const status = goal.released
-    ? "Fondos entregados a la fundaciÃ³n"
+    ? "Fondos entregados a la fundación"
     : goal.verified
       ? "Meta verificada"
       : raised >= target
-        ? "Esperando verificaciÃ³n"
+        ? "Esperando verificación"
         : "Recaudando";
 
   return (
@@ -60,12 +61,12 @@ if (!/^\d+$/.test(id)) {
 export default function GoalPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto w-full max-w-xl px-6 py-16 space-y-6">
-      <h1 className="text-3xl font-semibold">RaÃ­z DÃ³na</h1>
+      <h1 className="text-3xl font-semibold">Raíz Dóna</h1>
       <p>Donaciones en custodia en Stellar Testnet (sin dinero real).</p>
-      <Suspense fallback={<p>Leyendo la blockchainâ€¦</p>}>
+      <Suspense fallback={<p>Leyendo la blockchain...</p>}>
         <GoalCard params={params} />
       </Suspense>
-      <a className="underline" href="/">â† Todas las metas</a>
+      <Link className="underline" href="/">← Todas las metas</Link>
     </main>
   );
 }
