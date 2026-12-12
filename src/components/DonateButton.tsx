@@ -37,11 +37,11 @@ export default function DonateButton({ goalId }: { goalId: number }) {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(data.error || "Could not register blockchain evidence");
+      throw new Error(data.error || "No fue posible registrar la evidencia.");
     }
 
     setPendingEvidenceHash("");
-    setMessage("Donation confirmed and evidence registered.");
+    setMessage("Donación confirmada y evidencia registrada.");
     router.refresh();
   }
 
@@ -49,31 +49,30 @@ export default function DonateButton({ goalId }: { goalId: number }) {
     setBusy(true);
 
     try {
-      // If Stellar already confirmed a previous donation, retry only its evidence.
       if (pendingEvidenceHash) {
-        setMessage("Retrying evidence registration.");
+        setMessage("Reintentando el registro de la evidencia.");
         await registerEvidence(pendingEvidenceHash);
         return;
       }
 
       const match = /^(\d+)(?:\.(\d{1,7}))?$/.exec(amount);
-      if (!match) throw new Error("Invalid amount. Use up to 7 decimals.");
+      if (!match) throw new Error("Ingresa un monto válido, con máximo 7 decimales.");
 
       const stroops =
         BigInt(match[1]) * BigInt(10000000) +
         BigInt((match[2] ?? "").padEnd(7, "0"));
 
-      setMessage("Connecting Freighter.");
+      setMessage("Conectando con Freighter…");
       const access = await requestAccess();
 
       if (access.error || !access.address) {
-        throw new Error("Could not connect Freighter.");
+        throw new Error("No fue posible conectar con Freighter.");
       }
 
       const network = await getNetworkDetails();
 
       if (network.networkPassphrase !== Networks.TESTNET) {
-        throw new Error("Switch Freighter to Stellar Testnet.");
+        throw new Error("Cambia Freighter a la red Stellar Testnet.");
       }
 
       const tx = new TransactionBuilder(
@@ -96,15 +95,15 @@ export default function DonateButton({ goalId }: { goalId: number }) {
 
       const prepared = await server.prepareTransaction(tx);
 
-      setMessage("Waiting for Freighter signature.");
+      setMessage("Esperando la firma en Freighter…");
       const signed = await signTransaction(prepared.toXDR(), {
         networkPassphrase: Networks.TESTNET,
         address: access.address,
       });
 
-      if (signed.error) throw new Error("Transaction signing failed.");
+      if (signed.error) throw new Error("No se pudo firmar la transacción.");
 
-      setMessage("Submitting transaction.");
+      setMessage("Enviando transacción a Stellar…");
       const sent = await server.sendTransaction(
         TransactionBuilder.fromXDR(
           signed.signedTxXdr,
@@ -113,7 +112,7 @@ export default function DonateButton({ goalId }: { goalId: number }) {
       );
 
       if (sent.status !== "PENDING") {
-        throw new Error("Transaction rejected: " + sent.status);
+        throw new Error("La transacción fue rechazada: " + sent.status);
       }
 
       const result = await server.pollTransaction(sent.hash, {
@@ -122,54 +121,61 @@ export default function DonateButton({ goalId }: { goalId: number }) {
 
       if (result.status !== "SUCCESS") {
         throw new Error(
-          "Confirmation pending. Check this hash before retrying: " +
+          "La confirmación está pendiente. Consulta este hash antes de reintentar: " +
           sent.hash
         );
       }
 
-      // Save the confirmed hash before attempting the database request.
       setPendingEvidenceHash(sent.hash);
-      setMessage("Donation confirmed on Stellar. Registering evidence.");
+      setMessage("Donación confirmada en Stellar. Registrando evidencia…");
 
       try {
         await registerEvidence(sent.hash);
       } catch {
         setMessage(
-          "Donation confirmed on Stellar, but evidence registration failed. " +
-          "Use the button to retry without donating again. Hash: " +
+          "La donación fue confirmada, pero falló el registro de evidencia. " +
+          "Usa el botón para reintentarlo sin volver a donar. Hash: " +
           sent.hash
         );
       }
-    } catch {
-      setMessage(error instanceof Error ? error.message : "Donation failed.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No fue posible completar la donación.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="space-y-2">
-      <input
-        className="border rounded px-3 py-2 w-28"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        aria-label="Amount in XLM"
-        disabled={busy || Boolean(pendingEvidenceHash)}
-      />
-
-      <button
-        className="ml-2 border rounded px-4 py-2"
-        onClick={donate}
-        disabled={busy}
-      >
-        {busy
-          ? "Processing..."
-          : pendingEvidenceHash
-            ? "Retry evidence registration"
-            : "Donate XLM"}
-      </button>
-
-      <p className="break-words text-sm">{message}</p>
-    </div>
+    <section className="action-card">
+      <h3>Registrar un aporte</h3>
+      <label className="field-label" htmlFor="donation-amount">
+        Monto de prueba en XLM
+      </label>
+      <div className="field-row">
+        <input
+          id="donation-amount"
+          className="amount-input"
+          inputMode="decimal"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          aria-label="Monto en XLM"
+          disabled={busy || Boolean(pendingEvidenceHash)}
+        />
+        <button
+          className="button-primary"
+          onClick={donate}
+          disabled={busy}
+        >
+          {busy
+            ? "Procesando…"
+            : pendingEvidenceHash
+              ? "Reintentar registro"
+              : "Aportar con Freighter"}
+        </button>
+      </div>
+      <p className="action-message" aria-live="polite">
+        {message || "La operación requiere una firma en la billetera Freighter conectada a Stellar Testnet."}
+      </p>
+    </section>
   );
 }
