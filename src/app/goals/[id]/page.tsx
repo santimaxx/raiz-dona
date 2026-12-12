@@ -1,7 +1,8 @@
-import { Suspense } from "react";
+﻿import { Suspense } from "react";
 import { connection } from "next/server";
 import { getGoal } from "@/lib/stellar";
 import DonateButton from "@/components/DonateButton";
+import GoalActions from "@/components/GoalActions";
 
 const CONTRACT_ID = "CB5CBQXM6UZBN2RIAHVQJTIB2QBQOR5MPUZTUMRGWIHGMPXLNZ2TV2IA";
 const toXlm = (stroops: bigint) => Number(stroops) / 10_000_000;
@@ -10,7 +11,13 @@ async function GoalCard({ params }: { params: Promise<{ id: string }> }) {
   await connection(); // read the chain on each visit, not at build time
   const { id } = await params;
 
-  if (!/^\d+$/.test(id)) return <p>Meta no válida.</p>;
+  console.log("GOAL PARAM:", JSON.stringify(id));
+console.log("GOAL PARAM TYPE:", typeof id);
+console.log("GOAL PARAM MATCH:", /^\d+$/.test(id));
+
+if (!/^\d+$/.test(id)) {
+  return <p>Meta no vÃ¡lida: {JSON.stringify(id)}</p>;
+}
   const goalId = Number(id);
 
   let goal;
@@ -18,19 +25,21 @@ async function GoalCard({ params }: { params: Promise<{ id: string }> }) {
     goal = await getGoal(goalId);
   } catch (error) {
     console.error(error);
-    return <p>No se pudo leer la meta #{goalId}. Puede que no exista todavía.</p>;
+    return <p>No se pudo leer la meta #{goalId}. Puede que no exista todavÃ­a.</p>;
   }
 
   const raised = toXlm(goal.total_raised);
   const target = toXlm(goal.target_amount);
   const percent = Math.round((raised / target) * 100);
   const canDonate = !goal.verified && !goal.released && raised < target;
+  const canVerify = !goal.verified && !goal.released && raised >= target;
+  const canRelease = goal.verified && !goal.released;
   const status = goal.released
-    ? "Fondos entregados a la fundación"
+    ? "Fondos entregados a la fundaciÃ³n"
     : goal.verified
       ? "Meta verificada"
       : raised >= target
-        ? "Esperando verificación"
+        ? "Esperando verificaciÃ³n"
         : "Recaudando";
 
   return (
@@ -40,6 +49,7 @@ async function GoalCard({ params }: { params: Promise<{ id: string }> }) {
       <progress className="w-full" value={Math.min(raised, target)} max={target} />
       <p className="font-medium">{status}</p>
       {canDonate && <DonateButton goalId={goalId} />}
+      <GoalActions goalId={goalId} canVerify={canVerify} canRelease={canRelease} />
       <a className="underline" href={`https://stellar.expert/explorer/testnet/contract/${CONTRACT_ID}`} target="_blank" rel="noopener noreferrer">
         Ver contrato en Stellar Expert
       </a>
@@ -50,12 +60,12 @@ async function GoalCard({ params }: { params: Promise<{ id: string }> }) {
 export default function GoalPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto w-full max-w-xl px-6 py-16 space-y-6">
-      <h1 className="text-3xl font-semibold">Raíz Dóna</h1>
+      <h1 className="text-3xl font-semibold">RaÃ­z DÃ³na</h1>
       <p>Donaciones en custodia en Stellar Testnet (sin dinero real).</p>
-      <Suspense fallback={<p>Leyendo la blockchain…</p>}>
+      <Suspense fallback={<p>Leyendo la blockchainâ€¦</p>}>
         <GoalCard params={params} />
       </Suspense>
-      <a className="underline" href="/">← Todas las metas</a>
+      <a className="underline" href="/">â† Todas las metas</a>
     </main>
   );
 }

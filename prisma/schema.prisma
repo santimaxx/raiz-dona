@@ -33,7 +33,7 @@ model Donation {
   status      DonationStatus @default(PENDING)
   donorName   String?
   description String?
-  amount      Decimal?       @db.Decimal(14, 2)
+  amount      Decimal?       @db.Decimal(20, 7)
   currency    String?        @db.VarChar(3)
   receivedAt  DateTime?
   createdAt   DateTime       @default(now())
