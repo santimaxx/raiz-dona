@@ -1,4 +1,4 @@
-const GOALS = [1];
+const GOALS = [1, 2, 3];
 
 export default function Home() {
   return (
