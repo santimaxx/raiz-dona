@@ -33,143 +33,102 @@ export default function DonateButton({ goalId }: { goalId: number }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ hash }),
     });
-
     const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(data.error || "Could not register blockchain evidence");
-    }
+    if (!response.ok) throw new Error(data.error || "No fue posible registrar la evidencia.");
 
     setPendingEvidenceHash("");
-    setMessage("Donation confirmed and evidence registered.");
+    setMessage("Aporte confirmado y evidencia registrada correctamente.");
     router.refresh();
   }
 
   async function donate() {
     setBusy(true);
-
     try {
-      // If Stellar already confirmed a previous donation, retry only its evidence.
       if (pendingEvidenceHash) {
-        setMessage("Retrying evidence registration.");
+        setMessage("Reintentando el registro de evidencia.");
         await registerEvidence(pendingEvidenceHash);
         return;
       }
 
       const match = /^(\d+)(?:\.(\d{1,7}))?$/.exec(amount);
-      if (!match) throw new Error("Invalid amount. Use up to 7 decimals.");
-
-      const stroops =
-        BigInt(match[1]) * BigInt(10000000) +
+      if (!match) throw new Error("Ingresa un monto válido (máximo 7 decimales).");
+      const stroops = BigInt(match[1]) * BigInt(10000000) +
         BigInt((match[2] ?? "").padEnd(7, "0"));
 
-      setMessage("Connecting Freighter.");
+      setMessage("Conectando con Freighter…");
       const access = await requestAccess();
-
-      if (access.error || !access.address) {
-        throw new Error("Could not connect Freighter.");
-      }
+      if (access.error || !access.address) throw new Error("No fue posible conectar Freighter.");
 
       const network = await getNetworkDetails();
-
       if (network.networkPassphrase !== Networks.TESTNET) {
-        throw new Error("Switch Freighter to Stellar Testnet.");
+        throw new Error("Cambia la red de Freighter a Stellar Testnet.");
       }
 
-      const tx = new TransactionBuilder(
-        await server.getAccount(access.address),
-        {
-          fee: BASE_FEE,
-          networkPassphrase: Networks.TESTNET,
-        }
-      )
-        .addOperation(
-          contract.call(
-            "deposit",
-            nativeToScVal(goalId, { type: "u64" }),
-            new Address(access.address).toScVal(),
-            nativeToScVal(stroops, { type: "i128" })
-          )
-        )
+      const tx = new TransactionBuilder(await server.getAccount(access.address), {
+        fee: BASE_FEE,
+        networkPassphrase: Networks.TESTNET,
+      })
+        .addOperation(contract.call(
+          "deposit",
+          nativeToScVal(goalId, { type: "u64" }),
+          new Address(access.address).toScVal(),
+          nativeToScVal(stroops, { type: "i128" })
+        ))
         .setTimeout(60)
         .build();
 
       const prepared = await server.prepareTransaction(tx);
-
-      setMessage("Waiting for Freighter signature.");
+      setMessage("Esperando la firma en Freighter…");
       const signed = await signTransaction(prepared.toXDR(), {
         networkPassphrase: Networks.TESTNET,
         address: access.address,
       });
+      if (signed.error) throw new Error("No se pudo firmar la transacción.");
 
-      if (signed.error) throw new Error("Transaction signing failed.");
-
-      setMessage("Submitting transaction.");
+      setMessage("Enviando transacción a Stellar…");
       const sent = await server.sendTransaction(
-        TransactionBuilder.fromXDR(
-          signed.signedTxXdr,
-          Networks.TESTNET
-        )
+        TransactionBuilder.fromXDR(signed.signedTxXdr, Networks.TESTNET)
       );
+      if (sent.status !== "PENDING") throw new Error("Transacción rechazada: " + sent.status);
 
-      if (sent.status !== "PENDING") {
-        throw new Error("Transaction rejected: " + sent.status);
-      }
-
-      const result = await server.pollTransaction(sent.hash, {
-        attempts: 30,
-      });
-
+      const result = await server.pollTransaction(sent.hash, { attempts: 30 });
       if (result.status !== "SUCCESS") {
-        throw new Error(
-          "Confirmation pending. Check this hash before retrying: " +
-          sent.hash
-        );
+        throw new Error("La confirmación sigue pendiente. Hash: " + sent.hash);
       }
 
-      // Save the confirmed hash before attempting the database request.
       setPendingEvidenceHash(sent.hash);
-      setMessage("Donation confirmed on Stellar. Registering evidence.");
-
+      setMessage("Aporte confirmado en Stellar. Registrando evidencia…");
       try {
         await registerEvidence(sent.hash);
       } catch {
-        setMessage(
-          "Donation confirmed on Stellar, but evidence registration failed. " +
-          "Use the button to retry without donating again. Hash: " +
-          sent.hash
-        );
+        setMessage("El aporte ya se confirmó, pero falló el registro de evidencia. Reintenta el registro; no vuelvas a donar. Hash: " + sent.hash);
       }
-    } catch {
-      setMessage(error instanceof Error ? error.message : "Donation failed.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No fue posible completar el aporte.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="space-y-2">
-      <input
-        className="border rounded px-3 py-2 w-28"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        aria-label="Amount in XLM"
-        disabled={busy || Boolean(pendingEvidenceHash)}
-      />
-
-      <button
-        className="ml-2 border rounded px-4 py-2"
-        onClick={donate}
-        disabled={busy}
-      >
-        {busy
-          ? "Processing..."
-          : pendingEvidenceHash
-            ? "Retry evidence registration"
-            : "Donate XLM"}
-      </button>
-
-      <p className="break-words text-sm">{message}</p>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <label>
+          <span className="field-label">Monto del aporte (XLM)</span>
+          <input
+            className="amount-input"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            aria-label="Monto del aporte en XLM"
+            disabled={busy || Boolean(pendingEvidenceHash)}
+            inputMode="decimal"
+          />
+        </label>
+        <button className="action-button" onClick={donate} disabled={busy}>
+          {busy ? "Procesando…" : pendingEvidenceHash ? "Reintentar registro" : "Aportar con Freighter"}
+        </button>
+      </div>
+      {message && <p className="action-message" role="status">{message}</p>}
     </div>
   );
 }
