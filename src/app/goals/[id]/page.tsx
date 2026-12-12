@@ -7,66 +7,138 @@ import GoalActions from "@/components/GoalActions";
 
 const CONTRACT_ID = "CB5CBQXM6UZBN2RIAHVQJTIB2QBQOR5MPUZTUMRGWIHGMPXLNZ2TV2IA";
 const toXlm = (stroops: bigint) => Number(stroops) / 10_000_000;
+const formatXlm = (value: number) => new Intl.NumberFormat("es-CO", {
+  maximumFractionDigits: 7,
+}).format(value);
 
 async function GoalCard({ params }: { params: Promise<{ id: string }> }) {
-  await connection(); // read the chain on each visit, not at build time
+  await connection();
   const { id } = await params;
 
-  console.log("GOAL PARAM:", JSON.stringify(id));
-console.log("GOAL PARAM TYPE:", typeof id);
-console.log("GOAL PARAM MATCH:", /^\d+$/.test(id));
+  if (!/^\d+$/.test(id)) {
+    return <div className="error-card">El identificador de la meta no es válido.</div>;
+  }
 
-if (!/^\d+$/.test(id)) {
-  return <p>Meta no válida: {JSON.stringify(id)}</p>;
-}
   const goalId = Number(id);
-
   let goal;
+
   try {
     goal = await getGoal(goalId);
   } catch (error) {
     console.error(error);
-    return <p>No se pudo leer la meta #{goalId}. Puede que no exista todavía.</p>;
+    return <div className="error-card">No fue posible consultar la meta #{goalId}. Verifica la conexión con Stellar Testnet e inténtalo de nuevo.</div>;
   }
 
   const raised = toXlm(goal.total_raised);
   const target = toXlm(goal.target_amount);
-  const percent = Math.round((raised / target) * 100);
+  const percent = target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0;
   const canDonate = !goal.verified && !goal.released && raised < target;
   const canVerify = !goal.verified && !goal.released && raised >= target;
   const canRelease = goal.verified && !goal.released;
   const status = goal.released
-    ? "Fondos entregados a la fundación"
+    ? "Fondos entregados"
     : goal.verified
       ? "Meta verificada"
       : raised >= target
         ? "Esperando verificación"
         : "Recaudando";
+  const statusClass = goal.released || goal.verified
+    ? "status-pill is-complete"
+    : raised >= target
+      ? "status-pill is-waiting"
+      : "status-pill";
 
   return (
-    <section className="rounded-2xl border p-6 space-y-4">
-      <h2 className="text-xl font-semibold">Meta #{goalId}</h2>
-      <p>{raised} XLM recaudados de {target} XLM ({percent}%)</p>
-      <progress className="w-full" value={Math.min(raised, target)} max={target} />
-      <p className="font-medium">{status}</p>
-      {canDonate && <DonateButton goalId={goalId} />}
-      <GoalActions goalId={goalId} canVerify={canVerify} canRelease={canRelease} />
-      <a className="underline" href={`https://stellar.expert/explorer/testnet/contract/${CONTRACT_ID}`} target="_blank" rel="noopener noreferrer">
-        Ver contrato en Stellar Expert
-      </a>
+    <section className="goal-detail">
+      <div className="detail-top">
+        <div>
+          <div className="eyebrow">Seguimiento de aportes · Meta {String(goalId).padStart(2, "0")}</div>
+          <h1>Meta #{goalId}</h1>
+        </div>
+        <span className={statusClass}>{status}</span>
+      </div>
+
+      <div className="detail-summary">
+        <div className="amount-line">
+          <strong>{formatXlm(raised)} XLM</strong>
+          <span>de {formatXlm(target)} XLM · {percent}% alcanzado</span>
+        </div>
+        <div
+          className="progress-track"
+          role="progressbar"
+          aria-label="Avance de la meta"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+        >
+          <div className="progress-fill" style={{ width: `${percent}%` }} />
+        </div>
+        <div className="progress-caption">
+          <span>Aportes recibidos</span>
+          <span>Objetivo: {formatXlm(target)} XLM</span>
+        </div>
+      </div>
+
+      <div className="detail-actions">
+        {canDonate && (
+          <div className="action-panel">
+            <h3>Registrar un aporte de prueba</h3>
+            <p className="action-message">Conecta tu billetera Freighter en Stellar Testnet para aportar a esta meta.</p>
+            <DonateButton goalId={goalId} />
+          </div>
+        )}
+        {(canVerify || canRelease) && (
+          <div className="action-panel">
+            <h3>Acciones de administración</h3>
+            <p className="action-message">Estas acciones requieren la billetera autorizada y se registran en la red.</p>
+            <GoalActions goalId={goalId} canVerify={canVerify} canRelease={canRelease} />
+          </div>
+        )}
+        {!canDonate && !canVerify && !canRelease && (
+          <div className="action-panel">
+            <h3>Estado de la meta</h3>
+            <p className="action-message">
+              {goal.released
+                ? "El contrato confirmó la entrega de los fondos a la fundación."
+                : "La meta está verificada. La liberación de fondos está pendiente."}
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="detail-links">
+        <Link href="/">← Volver a todas las metas</Link>
+        <a href={`https://stellar.expert/explorer/testnet/contract/${CONTRACT_ID}`} target="_blank" rel="noopener noreferrer">
+          Consultar contrato en Stellar Expert ↗
+        </a>
+      </div>
     </section>
   );
 }
 
 export default function GoalPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-16 space-y-6">
-      <h1 className="text-3xl font-semibold">Raíz Dóna</h1>
-      <p>Donaciones en custodia en Stellar Testnet (sin dinero real).</p>
-      <Suspense fallback={<p>Leyendo la blockchain...</p>}>
-        <GoalCard params={params} />
-      </Suspense>
-      <Link className="underline" href="/">← Todas las metas</Link>
+    <main className="site-shell">
+      <header className="site-header">
+        <Link href="/" className="brand">
+          <span className="brand-mark" aria-hidden="true">🌱</span>
+          <span>
+            <span className="brand-title block">Raíz Dóna</span>
+            <span className="brand-subtitle block">Fundación Semillas de Amor</span>
+          </span>
+        </Link>
+        <span className="internal-label"><span className="internal-dot" />Espacio de gestión interna</span>
+      </header>
+      <div className="page-main">
+        <Link href="/" className="back-link">← Todas las metas</Link>
+        <Suspense fallback={<div className="loading-card">Consultando el avance directamente en Stellar Testnet…</div>}>
+          <GoalCard params={params} />
+        </Suspense>
+      </div>
+      <footer className="site-footer">
+        <span>Raíz Dóna · Fundación Semillas de Amor</span>
+        <span>Información de prueba en Stellar Testnet</span>
+      </footer>
     </main>
   );
 }
