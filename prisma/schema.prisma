@@ -1,0 +1,127 @@
+// Raíz Dóna - Database schema
+// Prisma ORM 6.19.0
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DonationType {
+  CASH
+  IN_KIND
+}
+
+enum DonationStatus {
+  PENDING
+  RECEIVED
+  CANCELLED
+}
+
+enum InventoryMovementType {
+  RECEIVED
+  DELIVERED
+  ADJUSTMENT
+}
+
+model Donation {
+  id          String         @id @default(cuid())
+  type        DonationType
+  status      DonationStatus @default(PENDING)
+  donorName   String?
+  description String?
+  amount      Decimal?       @db.Decimal(14, 2)
+  currency    String?        @db.VarChar(3)
+  receivedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  items       DonationItem[]
+  movements   InventoryMovement[]
+
+  @@index([type, status])
+  @@index([createdAt])
+}
+
+model DonationItem {
+  id             String   @id @default(cuid())
+  donationId     String
+  inventoryItemId String?
+  itemName       String
+  quantity       Decimal  @db.Decimal(12, 3)
+  unit           String
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  donation       Donation      @relation(fields: [donationId], references: [id])
+  inventoryItem  InventoryItem? @relation(fields: [inventoryItemId], references: [id])
+
+  @@index([donationId])
+  @@index([inventoryItemId])
+}
+
+model InventoryItem {
+  id              String   @id @default(cuid())
+  name            String
+  category        String?
+  unit            String
+  quantityOnHand  Decimal  @default(0) @db.Decimal(12, 3)
+  minimumQuantity Decimal? @db.Decimal(12, 3)
+  description     String?
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  donationItems   DonationItem[]
+  movements       InventoryMovement[]
+
+  @@index([name])
+  @@index([active])
+}
+
+model InventoryMovement {
+  id             String                @id @default(cuid())
+  inventoryItemId String
+  donationId     String?
+  type           InventoryMovementType
+  quantityChange Decimal               @db.Decimal(12, 3)
+  reason         String?
+  createdAt      DateTime              @default(now())
+
+  inventoryItem  InventoryItem @relation(fields: [inventoryItemId], references: [id])
+  donation       Donation?     @relation(fields: [donationId], references: [id])
+
+  @@index([inventoryItemId, createdAt])
+  @@index([donationId])
+}
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
+  entityId   String
+  actorId    String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  blockchainEvidence BlockchainEvidence[]
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model BlockchainEvidence {
+  id              String   @id @default(cuid())
+  auditEventId    String?
+  network         String
+  transactionHash String   @unique
+  contractAddress String?
+  recordedAt      DateTime @default(now())
+
+  auditEvent      AuditEvent? @relation(fields: [auditEventId], references: [id])
+
+  @@index([network])
+}
