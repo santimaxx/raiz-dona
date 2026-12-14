@@ -106,6 +106,39 @@ async function GoalCard({ params }: { params: Promise<{ id: string }> }) {
         )}
       </div>
 
+      {goalId === 3 && goal.verified && goal.released && (
+        <section className="action-panel" aria-labelledby="transaction-evidence-heading">
+          <h3 id="transaction-evidence-heading">Evidencia verificable en Stellar</h3>
+          <p className="action-message">
+            Estas transacciones corresponden al flujo completado de la Meta #3 en Stellar Testnet.
+          </p>
+          <div className="flex flex-col gap-3">
+            <div>
+              <strong>1. Verificación autorizada</strong>
+              <p className="action-message">12 dic 2026 · 17:18:27 UTC</p>
+              <a
+                href="https://stellar.expert/explorer/testnet/tx/e3087a32cfdc10d6aeca22b92e4f8c82b6cf88cb57d64a99c90d7e117e26f7ab"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ver transacción de verificación ↗
+              </a>
+            </div>
+            <div>
+              <strong>2. Liberación de fondos</strong>
+              <p className="action-message">12 dic 2026 · 17:19:07 UTC</p>
+              <a
+                href="https://stellar.expert/explorer/testnet/tx/c84c9a44556a08a3aeaed432f6f8fa2ad9c8a21526b2b32ac2a5ed58f3772d6f"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ver transacción de liberación ↗
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
+
       <div className="detail-links">
         <Link href="/">← Volver a todas las metas</Link>
         <a href={`https://stellar.expert/explorer/testnet/contract/${CONTRACT_ID}`} target="_blank" rel="noopener noreferrer">
