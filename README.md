@@ -6,6 +6,16 @@ Raíz Dóna is a donation platform built with Stellar Soroban. It holds contribu
 
 The MVP runs on **Stellar Testnet**. It uses test funds only and does not store personal data about children or patients.
 
+## 🎬 Project Pitch
+
+**Discover Raíz Dóna in our official pitch video.**
+
+[![Watch the Raíz Dóna pitch on YouTube](https://img.youtube.com/vi/z0qBGioFeJ4/maxresdefault.jpg)](https://youtu.be/z0qBGioFeJ4)
+
+▶️ **[Watch the full pitch on YouTube](https://youtu.be/z0qBGioFeJ4)**
+
+---
+
 ## How it works
 
 1. Create a fundraising goal with a beneficiary, token, target amount, and authorized verifier.
