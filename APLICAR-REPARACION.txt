@@ -1,0 +1,20 @@
+RAIZ DONA - PATCH DE REPARACION
+
+1. Deten el servidor de desarrollo con Ctrl+C.
+2. Extrae el contenido de este ZIP en la raiz de tu proyecto:
+   C:\Users\Administrator\Projects\raiz-dona
+   Acepta sobrescribir los seis archivos dentro de src/.
+3. En PowerShell, desde la raiz del proyecto, ejecuta:
+   Get-ChildItem .\src -Recurse -File | Select-String -Pattern '^(<<<<<<<|=======|>>>>>>>)'
+   npx tsc --noEmit
+   npm run build
+
+Este parche solo reemplaza:
+- src/app/page.tsx
+- src/app/layout.tsx
+- src/app/globals.css
+- src/app/goals/[id]/page.tsx
+- src/components/DonateButton.tsx
+- src/components/GoalActions.tsx
+
+No ejecuta transacciones ni modifica el contrato o la base de datos.
