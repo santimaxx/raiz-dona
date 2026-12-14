@@ -1,19 +1,22 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const GOALS = [1, 2, 3];
+const FOUNDATION_LOGO =
+  "https://semillasdeamor.com.co/wp-content/uploads/2026/09/cropped-Enhance_the_quality_and_resolution_2K_202609031553-removebg-preview-1.png";
 
 function Brand() {
   return (
     <Link href="/" className="brand" aria-label="Raíz Dóna, inicio">
-      <span className="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 48 48" width="34" height="34" fill="none">
-          <path d="M24 38V19" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M24 26C13 26 10 19 11 12c8 0 14 4 13 14Z" fill="#9cab43" />
-          <path d="M24 22c0-9 6-14 14-14 1 8-3 15-14 17Z" fill="#6f985a" />
-          <path d="M24 38c-4-5-9-6-14-6m14 6c4-5 9-6 14-6" stroke="#9a7540" strokeWidth="2" strokeLinecap="round" />
-          <path d="M8 40h32" stroke="#9a7540" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </span>
+      <Image
+        src={FOUNDATION_LOGO}
+        alt="Fundación Semillas de Amor La Calera"
+        width={72}
+        height={72}
+        unoptimized
+        className="brand-logo"
+        priority
+      />
       <span>
         <span className="brand-title block">Raíz Dóna</span>
         <span className="brand-subtitle block">Fundación Semillas de Amor</span>
