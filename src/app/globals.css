@@ -46,12 +46,13 @@ button, input { font: inherit; }
   justify-content: space-between;
   gap: 24px;
 }
-.brand { display: inline-flex; align-items: center; gap: 13px; }
-.brand-mark {
-  display: grid; place-items: center; width: 48px; height: 48px;
-  border-radius: 16px; color: var(--olive-dark);
-  background: linear-gradient(145deg, #fff5d7, #e9efcf);
-  border: 1px solid rgba(156, 171, 67, .2);
+.brand { display: inline-flex; align-items: center; gap: 11px; }
+.brand-logo {
+  display: block;
+  width: 68px;
+  height: 68px;
+  flex: 0 0 auto;
+  object-fit: contain;
 }
 .brand-title { font-size: 17px; font-weight: 800; letter-spacing: -.04em; }
 .brand-subtitle { margin-top: 3px; color: var(--muted); font-size: 10px; letter-spacing: .15em; text-transform: uppercase; }
@@ -156,7 +157,7 @@ button, input { font: inherit; }
 @media (max-width: 520px) {
   .site-shell { width: min(100% - 28px, 1080px); }
   .site-header { min-height: 78px; }
-  .brand-mark { width: 42px; height: 42px; }
+  .brand-logo { width: 58px; height: 58px; }
   .brand-subtitle { font-size: 8px; }
   .internal-label { font-size: 10px; }
   .hero { padding: 30px 22px; border-radius: 23px; }
